@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BCC Ramazan Takip • 2027 İskenderun</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bccNavy: '#14244B',
+                        bccPink: '#FF5599',
+                        bccCyan: '#00B4CC',
+                        bccYellow: '#F7E100',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            font-family: 'Inter', sans-serif;
+            background-color: #14244B;
+            color: #F8FAFC;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Sabit Kurumsal BCC Arka Plan */
+        .bcc-bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            background-color: #14244B;
+        }
+
+        /* Okunabilirlik için hafif koyu lacivert karartma katmanı */
+        .bcc-bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background: rgba(10, 20, 46, 0.45);
+        }
+
+        /* Ön plan içerik katmanı */
+        .app-shell {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Yüksek kontrastlı koyu lacivert buzlu cam kartlar */
+        .glass-card {
+            background: rgba(15, 29, 64, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 36px rgba(5, 11, 28, 0.5);
+        }
+
+        .glass-card-strong {
+            background: rgba(11, 22, 50, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 16px 42px rgba(4, 9, 24, 0.6);
+        }
+
+        /* Özel kaydırma çubuğu */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 20, 46, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-bccPink selection:text-white">
+
+    <!-- Kurumsal BCC Vektörel Arka Plan (6 Renkli Halka) -->
+    <div class="bcc-bg-layer" aria-hidden="true">
+        <svg class="w-full h-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+            <rect width="1600" height="900" fill="#14244B" />
+            <!-- Sol üst büyük pembe halka -->
+            <circle cx="95" cy="-10" r="245" fill="none" stroke="#FF5599" stroke-width="64" />
+            <!-- Sol orta turkuaz halka -->
+            <circle cx="25" cy="450" r="145" fill="none" stroke="#00B4CC" stroke-width="46" />
+            <!-- Sol alt sarı halka -->
+            <circle cx="5" cy="910" r="165" fill="none" stroke="#F7E100" stroke-width="48" />
+            <!-- Sağ üst turkuaz halka -->
+            <circle cx="1595" cy="5" r="140" fill="none" stroke="#00B4CC" stroke-width="46" />
+            <!-- Sağ orta büyük sarı halka -->
+            <circle cx="1520" cy="500" r="185" fill="none" stroke="#F7E100" stroke-width="56" />
+            <!-- Sağ alt büyük pembe halka -->
+            <circle cx="1275" cy="915" r="185" fill="none" stroke="#FF5599" stroke-width="56" />
+        </svg>
+    </div>
+
+    <!-- Arka Plan Karartma Katmanı -->
+    <div class="bcc-bg-overlay" aria-hidden="true"></div>
+
+    <!-- Bildirim (Toast) Alanı -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2.5rem)] pointer-events-none"></div>
+
+    <!-- Ana Uygulama Kabuğu -->
+    <div class="app-shell max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-7">
+
+        <!-- Yönetici Önizleme Şeridi (Sadece Yönetici Modundan Önizleme Yapıldığında Görünür) -->
+        <div id="preview-return-bar" class="hidden mb-4 glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-bccYellow/40">
+            <div class="flex items-center gap-2 text-sm text-amber-200 font-medium">
+                <i data-lucide="eye" class="w-4 h-4 text-bccYellow"></i>
+                <span>Şu an <strong>Temsilci Ekranı Önizleme</strong> modundasınız.</span>
+            </div>
+            <button onclick="exitAgentPreview()" class="px-4 py-2 rounded-xl bg-bccYellow text-slate-950 font-bold text-xs sm:text-sm hover:brightness-110 transition flex items-center gap-1.5 shadow-lg">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Yöneticiye Dön
+            </button>
+        </div>
+
+        <!-- Üst Kurumsal Logo ve Başlık -->
+        <header class="flex flex-col items-center text-center mb-6">
+            <!-- Renkli Gradyanlı BCC Logosu -->
+            <div class="mb-2">
+                <svg width="132" height="58" viewBox="0 0 220 96" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="BCC Logo">
+                    <defs>
+                        <linearGradient id="bccLogoGrad" x1="10" y1="48" x2="210" y2="48" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#00B4CC"/>
+                            <stop offset="22%" stop-color="#34D399"/>
+                            <stop offset="44%" stop-color="#F7E100"/>
+                            <stop offset="62%" stop-color="#FB923C"/>
+                            <stop offset="78%" stop-color="#FF5599"/>
+                            <stop offset="90%" stop-color="#38BDF8"/>
+                            <stop offset="100%" stop-color="#FF5599"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- b harfi -->
+                    <path d="M26 14V60C26 73.25 36.75 84 50 84C63.25 84 74 73.25 74 60C74 46.75 63.25 36 50 36C36.75 36 26 46.75 26 60" stroke="url(#bccLogoGrad)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- ilk c harfi -->
+                    <path d="M135 42C129.5 38.2 122.8 36 115.5 36C100.3 36 88 46.75 88 60C88 73.25 100.3 84 115.5 84C123.5 84 130.7 81 135.8 76.2" stroke="url(#bccLogoGrad)" stroke-width="15" stroke-linecap="round"/>
+                    <!-- ikinci c harfi -->
+                    <path d="M196 42C190.5 38.2 183.8 36 176.5 36C161.3 36 149 46.75 149 60C149 73.25 161.3 84 176.5 84C184.5 84 191.7 81 196.8 76.2" stroke="url(#bccLogoGrad)" stroke-width="15" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">BCC Ramazan Takip</h1>
+            <p class="text-xs sm:text-sm text-slate-300 mt-1">İskenderun / Hatay • 2027 (1448 Hicri) Günlük Oruç &amp; İftar Takibi</p>
+
+            <!-- Canlı Firebase Durum Rozeti -->
+            <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
+                <div id="sync-status-badge" class="px-3.5 py-1.5 rounded-full bg-amber-950/80 border border-amber-400/40 text-xs font-semibold text-amber-200 flex items-center gap-2">
+                    <span id="sync-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="sync-text">Firebase Bağlanıyor...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- =================================================================== -->
+        <!-- YÖNETİCİ MODU (Varsayılan Görünüm)                                  -->
+        <!-- =================================================================== -->
+        <div id="admin-view" class="space-y-6">
+
+            <!-- Yönetici Üst Aksiyon Çubuğu -->
+            <div class="glass-card rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-bccCyan/20 border border-bccCyan/40 flex items-center justify-center text-bccCyan">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="text-sm font-bold text-white">Yönetici Paneli</div>
+                        <div class="text-xs text-slate-300">Tüm seçimler anlık güncellenir</div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openShareModal()" class="px-3.5 py-2.5 rounded-xl bg-bccYellow text-slate-950 font-bold text-xs sm:text-sm hover:brightness-110 transition flex items-center gap-1.5 shadow-md">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        Temsilci Linkini Paylaş
+                    </button>
+                    <button onclick="exportExcel()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-md">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        Excel (.xlsx) İndir
+                    </button>
+                    <button onclick="enterAgentPreview()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
+                        <i data-lucide="smartphone" class="w-4 h-4 text-bccCyan"></i>
+                        Temsilci Önizleme
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tarih Seçici & Canlı İftar Sayacı Kartı -->
+            <div class="glass-card-strong rounded-3xl p-5 sm:p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+                    <!-- Sol: Gün Seçimi ve Tarih Bilgisi -->
+                    <div class="lg:col-span-7 space-y-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="admin-hijri-badge" class="px-3 py-1 rounded-full bg-bccPink/20 border border-bccPink/40 text-pink-200 text-xs font-bold">1 Ramazan 1448</span>
+                            <span id="admin-special-badge" class="hidden px-3 py-1 rounded-full bg-bccYellow/20 border border-bccYellow/50 text-bccYellow text-xs font-bold">✨ Kadir Gecesi</span>
+                            <span class="px-3 py-1 rounded-full bg-white/10 text-slate-200 text-xs font-medium flex items-center gap-1">
+                                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-bccCyan"></i> İskenderun / Hatay
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeDay(-1)" aria-label="Önceki Gün" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition">
+                                <i data-lucide="chevron-left" class="w-5 h-5"></i>
+                            </button>
+                            <select id="admin-day-select" onchange="onDaySelectChange(this.value)" class="flex-1 bg-[#0B1736] border border-white/20 rounded-xl px-3.5 py-2.5 text-sm sm:text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-bccCyan">
+                            </select>
+                            <button onclick="changeDay(1)" aria-label="Sonraki Gün" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition">
+                                <i data-lucide="chevron-right" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                            <div class="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2.5">
+                                <div class="text-[11px] text-slate-400 font-medium">İmsak (Sahur)</div>
+                                <div id="admin-imsak-time" class="text-lg font-extrabold text-sky-300">--:--</div>
+                            </div>
+                            <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/30 px-3.5 py-2.5">
+                                <div class="text-[11px] text-emerald-200 font-medium">İftar (Akşam)</div>
+                                <div id="admin-iftar-time" class="text-lg font-extrabold text-emerald-300">--:--</div>
+                            </div>
+                            <div class="rounded-2xl bg-white/5 border border-white/10 px-3.5 py-2.5 col-span-2 sm:col-span-1">
+                                <div class="text-[11px] text-slate-400 font-medium">Teravih (Yatsı)</div>
+                                <div id="admin-yatsi-time" class="text-lg font-extrabold text-slate-100">--:--</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sağ: Canlı İftar Geri Sayımı -->
+                    <div class="lg:col-span-5 rounded-2xl bg-[#0A1533]/90 border border-white/15 p-4 sm:p-5 text-center">
+                        <div class="text-xs uppercase tracking-wider text-slate-300 font-semibold mb-1.5 flex items-center justify-center gap-1.5">
+                            <i data-lucide="clock" class="w-4 h-4 text-bccYellow"></i>
+                            <span id="admin-countdown-label">İftara Kalan Süre</span>
+                        </div>
+                        <div id="admin-countdown-clock" class="text-3xl sm:text-4xl font-extrabold tracking-widest text-bccYellow tabular-nums">--:--:--</div>
+                        <div class="text-[11px] text-slate-400 mt-2">Saat 00:00 olduğunda uygulama otomatik yeni güne geçer.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Özet KPI Kartları -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="glass-card rounded-2xl p-4">
+                    <div class="flex items-center justify-between text-slate-300 text-xs font-semibold">
+                        <span>Toplam Temsilci</span>
+                        <i data-lucide="users" class="w-4 h-4 text-bccCyan"></i>
+                    </div>
+                    <div id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-2">0</div>
+                </div>
+                <div class="glass-card rounded-2xl p-4 border-emerald-400/30">
+                    <div class="flex items-center justify-between text-emerald-200 text-xs font-semibold">
+                        <span>Oruçluyum 🌙</span>
+                        <i data-lucide="moon" class="w-4 h-4 text-emerald-400"></i>
+                    </div>
+                    <div id="kpi-fasting" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-2">0</div>
+                </div>
+                <div class="glass-card rounded-2xl p-4 border-rose-400/30">
+                    <div class="flex items-center justify-between text-rose-200 text-xs font-semibold">
+                        <span>Oruçlu Değil ☕</span>
+                        <i data-lucide="coffee" class="w-4 h-4 text-rose-400"></i>
+                    </div>
+                    <div id="kpi-not-fasting" class="text-2xl sm:text-3xl font-extrabold text-rose-400 mt-2">0</div>
+                </div>
+                <div class="glass-card rounded-2xl p-4 border-amber-400/30">
+                    <div class="flex items-center justify-between text-amber-200 text-xs font-semibold">
+                        <span>Bildirim Bekleyen</span>
+                        <i data-lucide="hourglass" class="w-4 h-4 text-amber-400"></i>
+                    </div>
+                    <div id="kpi-pending" class="text-2xl sm:text-3xl font-extrabold text-amber-300 mt-2">0</div>
+                </div>
+            </div>
+
+            <!-- Sekme Navigasyonu -->
+            <div class="glass-card rounded-2xl p-1.5 flex flex-wrap gap-1.5">
+                <button id="tab-btn-daily" onclick="switchTab('daily')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-bccCyan text-slate-950 shadow">
+                    <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+                    Günlük Takip &amp; İftar Listesi
+                </button>
+                <button id="tab-btn-imsakiye" onclick="switchTab('imsakiye')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-200 hover:bg-white/10">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                    29 Günlük İmsakiye
+                </button>
+                <button id="tab-btn-agents" onclick="switchTab('agents')" class="flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-200 hover:bg-white/10">
+                    <i data-lucide="user-cog" class="w-4 h-4"></i>
+                    Temsilci Yönetimi
+                </button>
+            </div>
+
+            <!-- SEKME 1: GÜNLÜK TAKİP & İFTAR LİSTESİ -->
+            <section id="tab-daily" class="space-y-5 animate-fade-in">
+                <!-- Hızlı Durum Girişi (Yönetici de gerekirse temsilci adına giriş yapabilir) -->
+                <div class="glass-card rounded-3xl p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="check-circle-2" class="w-5 h-5 text-bccCyan"></i>
+                            Hızlı Durum Bildirimi
+                        </h2>
+                        <span class="text-xs text-slate-300">Seçili gün için temsilci adına kayıt girebilirsiniz</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                        <div class="md:col-span-6">
+                            <select id="admin-quick-agent" class="w-full bg-[#0B1736] border border-white/20 rounded-xl px-4 py-3 text-sm font-medium text-white focus:outline-none focus:ring-2 focus:ring-bccCyan">
+                                <option value="">Temsilci seçiniz...</option>
+                            </select>
+                        </div>
+                        <div class="md:col-span-3">
+                            <button onclick="submitQuickVote('fasting')" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-md">
+                                🌙 Oruçluyum
+                            </button>
+                        </div>
+                        <div class="md:col-span-3">
+                            <button onclick="submitQuickVote('not_fasting')" class="w-full py-3 px-4 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-md">
+                                ☕ Oruçlu Değilim
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Sütunlu Canlı Listeler -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- İftar Listesi (Oruçlular) -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col border-emerald-400/30">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-emerald-300 flex items-center gap-2">
+                                    🌙 İftar Listesi
+                                </h3>
+                                <p id="iftar-list-subtitle" class="text-xs text-slate-300 mt-0.5">İftar Saati: --:--</p>
+                            </div>
+                            <button onclick="copyIftarList()" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs font-bold transition flex items-center gap-1.5">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                WhatsApp Kopyala
+                            </button>
+                        </div>
+                        <div id="list-fasting" class="space-y-2 flex-1 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Oruçlu Değil Listesi -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col border-rose-400/25">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-rose-300 flex items-center gap-2">
+                                    ☕ Oruçlu Değil
+                                </h3>
+                                <p class="text-xs text-slate-300 mt-0.5">Oruç tutmayacağını bildirenler</p>
+                            </div>
+                        </div>
+                        <div id="list-not-fasting" class="space-y-2 flex-1 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+
+                    <!-- Henüz Bildirim Yapmayanlar -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col border-amber-400/25">
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 class="text-base font-bold text-amber-300 flex items-center gap-2">
+                                    ⏳ Bildirim Yapmayanlar
+                                </h3>
+                                <p class="text-xs text-slate-300 mt-0.5">Henüz seçim yapmamış temsilciler</p>
+                            </div>
+                        </div>
+                        <div id="list-pending" class="space-y-2 flex-1 max-h-[380px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEKME 2: 29 GÜNLÜK İMSAKİYE -->
+            <section id="tab-imsakiye" class="hidden animate-fade-in">
+                <div class="glass-card rounded-3xl p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                                <i data-lucide="calendar-days" class="w-5 h-5 text-bccYellow"></i>
+                                2027 (1448 Hicri) İskenderun / Hatay İmsakiyesi
+                            </h2>
+                            <p class="text-xs text-slate-300 mt-1">Satıra tıklayarak o günün takip listesine geçebilirsiniz.</p>
+                        </div>
+                    </div>
+
+                    <!-- Bayram Bilgi Banner'ı -->
+                    <div class="mb-4 rounded-2xl bg-gradient-to-r from-bccPink/20 via-bccYellow/15 to-bccCyan/20 border border-bccYellow/40 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 text-sm font-bold text-bccYellow">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            Ramazan Bayramı 1. Gün: 9 Mart 2027 Salı (1 Şevval 1448)
+                        </div>
+                        <div class="text-xs sm:text-sm font-bold text-white bg-white/10 px-3 py-1 rounded-full">
+                            Bayram Namazı: 07:25
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-white/15 bg-[#09122A]/85">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-white/10 text-slate-200 border-b border-white/15">
+                                    <th class="py-3 px-3 font-bold">Tarih</th>
+                                    <th class="py-3 px-3 font-bold">Gün</th>
+                                    <th class="py-3 px-3 font-bold">Hicri</th>
+                                    <th class="py-3 px-3 font-bold text-sky-300">İmsak</th>
+                                    <th class="py-3 px-3 font-bold">Güneş</th>
+                                    <th class="py-3 px-3 font-bold">Öğle</th>
+                                    <th class="py-3 px-3 font-bold">İkindi</th>
+                                    <th class="py-3 px-3 font-bold text-emerald-300">Akşam (İftar)</th>
+                                    <th class="py-3 px-3 font-bold">Yatsı</th>
+                                </tr>
+                            </thead>
+                            <tbody id="imsakiye-table-body" class="divide-y divide-white/10"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEKME 3: TEMSİLCİ YÖNETİMİ -->
+            <section id="tab-agents" class="hidden space-y-5 animate-fade-in">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <!-- Tekli Ekleme -->
+                    <div class="glass-card rounded-3xl p-5">
+                        <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-5 h-5 text-bccCyan"></i>
+                            Tekli Temsilci Ekle
+                        </h3>
+                        <div class="flex gap-2">
+                            <input id="single-agent-input" type="text" placeholder="Örn: Ahmet Yılmaz" onkeydown="if(event.key==='Enter') addSingleAgent()" class="flex-1 bg-[#0B1736] border border-white/20 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-bccCyan">
+                            <button onclick="addSingleAgent()" class="px-5 py-3 rounded-xl bg-bccCyan hover:brightness-110 text-slate-950 font-bold text-sm transition">
+                                Ekle
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Toplu Yapıştırarak Ekleme -->
+                    <div class="glass-card rounded-3xl p-5">
+                        <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-bccYellow"></i>
+                            Toplu Temsilci Ekle (Her Satıra Bir İsim)
+                        </h3>
+                        <textarea id="bulk-agents-input" rows="3" placeholder="Ayşe Demir&#10;Mehmet Kaya&#10;Zeynep Şahin" class="w-full bg-[#0B1736] border border-white/20 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-bccYellow"></textarea>
+                        <div class="mt-2.5 flex justify-end">
+                            <button onclick="addBulkAgents()" class="px-5 py-2.5 rounded-xl bg-bccYellow hover:brightness-110 text-slate-950 font-bold text-sm transition">
+                                Listeyi Ekle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kayıtlı Temsilci Listesi -->
+                <div class="glass-card rounded-3xl p-5">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="list-checks" class="w-5 h-5 text-bccPink"></i>
+                            Kayıtlı Temsilciler (<span id="agent-count-badge">0</span>)
+                        </h3>
+                        <div class="relative w-full sm:w-64">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="agent-search-input" type="text" oninput="renderAgentsList()" placeholder="Temsilci ara..." class="w-full bg-[#0B1736] border border-white/20 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-bccCyan">
+                        </div>
+                    </div>
+                    <div id="agents-management-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TEMSİLCİ MODU (?mode=temsilci veya Yönetici Önizlemesi)             -->
+        <!-- =================================================================== -->
+        <div id="agent-view" class="hidden max-w-lg mx-auto space-y-5 animate-fade-in">
+            <!-- Tarih ve İftar Sayacı Kartı -->
+            <div class="glass-card-strong rounded-3xl p-6 text-center space-y-3">
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <span id="agent-hijri-badge" class="px-3 py-1 rounded-full bg-bccPink/20 border border-bccPink/40 text-pink-200 text-xs font-bold">1 Ramazan 1448</span>
+                    <span id="agent-special-badge" class="hidden px-3 py-1 rounded-full bg-bccYellow/20 border border-bccYellow/50 text-bccYellow text-xs font-bold">✨ Kadir Gecesi</span>
+                </div>
+                <div id="agent-date-title" class="text-xl sm:text-2xl font-extrabold text-white">08.02.2027 Pazartesi</div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/30 p-3">
+                        <div class="text-xs text-emerald-200 font-medium">İftar Saati</div>
+                        <div id="agent-iftar-time" class="text-2xl font-extrabold text-emerald-300 mt-0.5">--:--</div>
+                    </div>
+                    <div class="rounded-2xl bg-white/5 border border-white/15 p-3">
+                        <div id="agent-countdown-label" class="text-xs text-slate-300 font-medium">İftara Kalan</div>
+                        <div id="agent-countdown-clock" class="text-2xl font-extrabold text-bccYellow tabular-nums mt-0.5">--:--:--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Temsilci Seçim ve Oy Verme Kartı -->
+            <div class="glass-card-strong rounded-3xl p-6 space-y-5">
+                <div>
+                    <label for="agent-search-box" class="block text-xs font-semibold text-slate-300 mb-1.5">İsminizi Arayın veya Seçin</label>
+                    <div class="relative mb-2.5">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="agent-search-box" type="text" oninput="filterAgentDropdown()" placeholder="İsim yazarak filtreleyin..." class="w-full bg-[#0B1736] border border-white/20 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-bccCyan">
+                    </div>
+                    <select id="agent-name-select" onchange="updateAgentStatusCard()" class="w-full bg-[#0B1736] border border-white/25 rounded-xl px-4 py-3.5 text-base font-bold text-white focus:outline-none focus:ring-2 focus:ring-bccCyan">
+                        <option value="">Temsilci seçiniz...</option>
+                    </select>
+                </div>
+
+                <!-- Seçili Temsilcinin Mevcut Durum Kartı -->
+                <div id="agent-current-status" class="hidden rounded-2xl p-4 text-center border"></div>
+
+                <!-- Büyük, Dokunmatik Dostu Oruç Butonları -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                    <button onclick="submitAgentVote('fasting')" class="py-4 px-5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/50">
+                        <span class="text-xl">🌙</span> Oruçluyum
+                    </button>
+                    <button onclick="submitAgentVote('not_fasting')" class="py-4 px-5 rounded-2xl bg-rose-500 hover:bg-rose-400 active:scale-[0.98] text-white font-extrabold text-base transition flex items-center justify-center gap-2 shadow-lg shadow-rose-950/50">
+                        <span class="text-xl">☕</span> Oruçlu Değilim
+                    </button>
+                </div>
+
+                <p class="text-[11px] text-center text-slate-400">
+                    Seçiminiz anlık olarak yönetici paneline iletilir. Gün içinde fikriniz değişirse tekrar seçim yapabilirsiniz.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TEMSİLCİ LİNKİNİ PAYLAŞ MODALI                                      -->
+    <!-- =================================================================== -->
+    <div id="share-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card-strong rounded-3xl max-w-md w-full p-6 space-y-4 animate-fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <i data-lucide="share-2" class="w-5 h-5 text-bccYellow"></i>
+                    Temsilci Linkini Paylaş
+                </h3>
+                <button onclick="closeShareModal()" class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Bu link sadece temsilcilerin <strong>Oruçluyum / Oruçlu Değilim</strong> seçimi yapacağı sade ekranı açar. Yönetici araçları gizlidir.
+            </p>
+
+            <div class="bg-[#09122A] border border-white/20 rounded-xl p-3">
+                <input id="share-link-input" type="text" readonly class="w-full bg-transparent text-xs sm:text-sm text-bccCyan font-mono focus:outline-none">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <button onclick="copyShareLink()" class="py-3 px-4 rounded-xl bg-bccCyan hover:brightness-110 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    Linki Kopyala
+                </button>
+                <button onclick="shareViaWhatsApp()" class="py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    WhatsApp'ta Paylaş
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- UYGULAMA MANTIĞI & FIREBASE V10 GERÇEK ZAMANLI SENKRONİZASYON       -->
+    <!-- =================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // 1. KULLANICININ GERÇEK FIREBASE YAPILANDIRMASI
+        const firebaseConfig = {
+            apiKey: "AIzaSyChNLw7WiW40Gk3y0bKFpEHMiVWhfCgeis",
+            authDomain: "bcc-ramazan-takip.firebaseapp.com",
+            projectId: "bcc-ramazan-takip",
+            storageBucket: "bcc-ramazan-takip.firebasestorage.app",
+            messagingSenderId: "167333488382",
+            appId: "1:167333488382:web:056c585f4072f85da3e7af",
+            measurementId: "G-H38MC4GCZ3"
+        };
+
+        // 2. 2027 (1448 HİCRİ) İSKENDERUN / HATAY İMSAKİYE VERİSİ (29 GÜN)
+        const IMSAKIYE_DATA = [
+            { iso: "2027-02-08", date: "08.02.2027", day: "Pazartesi", hijri: "1 Ramazan 1448", imsak: "06:04", gunes: "07:24", ogle: "12:54", ikindi: "15:49", iftar: "18:15", yatsi: "19:30" },
+            { iso: "2027-02-09", date: "09.02.2027", day: "Salı",      hijri: "2 Ramazan 1448", imsak: "06:03", gunes: "07:23", ogle: "12:54", ikindi: "15:50", iftar: "18:16", yatsi: "19:31" },
+            { iso: "2027-02-10", date: "10.02.2027", day: "Çarşamba",  hijri: "3 Ramazan 1448", imsak: "06:02", gunes: "07:22", ogle: "12:55", ikindi: "15:50", iftar: "18:17", yatsi: "19:32" },
+            { iso: "2027-02-11", date: "11.02.2027", day: "Perşembe",  hijri: "4 Ramazan 1448", imsak: "06:01", gunes: "07:21", ogle: "12:55", ikindi: "15:51", iftar: "18:18", yatsi: "19:33" },
+            { iso: "2027-02-12", date: "12.02.2027", day: "Cuma",      hijri: "5 Ramazan 1448", imsak: "06:00", gunes: "07:20", ogle: "12:55", ikindi: "15:52", iftar: "18:19", yatsi: "19:34" },
+            { iso: "2027-02-13", date: "13.02.2027", day: "Cumartesi", hijri: "6 Ramazan 1448", imsak: "05:59", gunes: "07:19", ogle: "12:55", ikindi: "15:53", iftar: "18:20", yatsi: "19:35" },
+            { iso: "2027-02-14", date: "14.02.2027", day: "Pazar",     hijri: "7 Ramazan 1448", imsak: "05:58", gunes: "07:18", ogle: "12:54", ikindi: "15:54", iftar: "18:21", yatsi: "19:36" },
+            { iso: "2027-02-15", date: "15.02.2027", day: "Pazartesi", hijri: "8 Ramazan 1448", imsak: "05:57", gunes: "07:17", ogle: "12:54", ikindi: "15:54", iftar: "18:22", yatsi: "19:37" },
+            { iso: "2027-02-16", date: "16.02.2027", day: "Salı",      hijri: "9 Ramazan 1448", imsak: "05:56", gunes: "07:16", ogle: "12:54", ikindi: "15:55", iftar: "18:23", yatsi: "19:38" },
+            { iso: "2027-02-17", date: "17.02.2027", day: "Çarşamba",  hijri: "10 Ramazan 1448", imsak: "05:55", gunes: "07:15", ogle: "12:54", ikindi: "15:56", iftar: "18:24", yatsi: "19:38" },
+            { iso: "2027-02-18", date: "18.02.2027", day: "Perşembe",  hijri: "11 Ramazan 1448", imsak: "05:54", gunes: "07:14", ogle: "12:54", ikindi: "15:57", iftar: "18:25", yatsi: "19:39" },
+            { iso: "2027-02-19", date: "19.02.2027", day: "Cuma",      hijri: "12 Ramazan 1448", imsak: "05:53", gunes: "07:12", ogle: "12:54", ikindi: "15:57", iftar: "18:26", yatsi: "19:40" },
+            { iso: "2027-02-20", date: "20.02.2027", day: "Cumartesi", hijri: "13 Ramazan 1448", imsak: "05:52", gunes: "07:11", ogle: "12:54", ikindi: "15:58", iftar: "18:27", yatsi: "19:41" },
+            { iso: "2027-02-21", date: "21.02.2027", day: "Pazar",     hijri: "14 Ramazan 1448", imsak: "05:51", gunes: "07:10", ogle: "12:54", ikindi: "15:59", iftar: "18:28", yatsi: "19:42" },
+            { iso: "2027-02-22", date: "22.02.2027", day: "Pazartesi", hijri: "15 Ramazan 1448", imsak: "05:50", gunes: "07:09", ogle: "12:54", ikindi: "16:00", iftar: "18:29", yatsi: "19:43" },
+            { iso: "2027-02-23", date: "23.02.2027", day: "Salı",      hijri: "16 Ramazan 1448", imsak: "05:48", gunes: "07:08", ogle: "12:54", ikindi: "16:00", iftar: "18:30", yatsi: "19:44" },
+            { iso: "2027-02-24", date: "24.02.2027", day: "Çarşamba",  hijri: "17 Ramazan 1448", imsak: "05:47", gunes: "07:06", ogle: "12:54", ikindi: "16:01", iftar: "18:31", yatsi: "19:45" },
+            { iso: "2027-02-25", date: "25.02.2027", day: "Perşembe",  hijri: "18 Ramazan 1448", imsak: "05:46", gunes: "07:05", ogle: "12:53", ikindi: "16:02", iftar: "18:32", yatsi: "19:46" },
+            { iso: "2027-02-26", date: "26.02.2027", day: "Cuma",      hijri: "19 Ramazan 1448", imsak: "05:45", gunes: "07:04", ogle: "12:53", ikindi: "16:02", iftar: "18:33", yatsi: "19:47" },
+            { iso: "2027-02-27", date: "27.02.2027", day: "Cumartesi", hijri: "20 Ramazan 1448", imsak: "05:44", gunes: "07:02", ogle: "12:53", ikindi: "16:03", iftar: "18:34", yatsi: "19:48" },
+            { iso: "2027-02-28", date: "28.02.2027", day: "Pazar",     hijri: "21 Ramazan 1448", imsak: "05:42", gunes: "07:01", ogle: "12:53", ikindi: "16:03", iftar: "18:35", yatsi: "19:49" },
+            { iso: "2027-03-01", date: "01.03.2027", day: "Pazartesi", hijri: "22 Ramazan 1448", imsak: "05:41", gunes: "07:00", ogle: "12:53", ikindi: "16:04", iftar: "18:36", yatsi: "19:50" },
+            { iso: "2027-03-02", date: "02.03.2027", day: "Salı",      hijri: "23 Ramazan 1448", imsak: "05:40", gunes: "06:58", ogle: "12:53", ikindi: "16:05", iftar: "18:37", yatsi: "19:51" },
+            { iso: "2027-03-03", date: "03.03.2027", day: "Çarşamba",  hijri: "24 Ramazan 1448", imsak: "05:38", gunes: "06:57", ogle: "12:52", ikindi: "16:05", iftar: "18:38", yatsi: "19:51" },
+            { iso: "2027-03-04", date: "04.03.2027", day: "Perşembe",  hijri: "25 Ramazan 1448", imsak: "05:37", gunes: "06:56", ogle: "12:52", ikindi: "16:06", iftar: "18:39", yatsi: "19:52" },
+            { iso: "2027-03-05", date: "05.03.2027", day: "Cuma",      hijri: "26 Ramazan 1448", imsak: "05:36", gunes: "06:54", ogle: "12:52", ikindi: "16:06", iftar: "18:40", yatsi: "19:53", special: "Kadir Gecesi" },
+            { iso: "2027-03-06", date: "06.03.2027", day: "Cumartesi", hijri: "27 Ramazan 1448", imsak: "05:34", gunes: "06:53", ogle: "12:52", ikindi: "16:07", iftar: "18:41", yatsi: "19:54" },
+            { iso: "2027-03-07", date: "07.03.2027", day: "Pazar",     hijri: "28 Ramazan 1448", imsak: "05:33", gunes: "06:52", ogle: "12:52", ikindi: "16:07", iftar: "18:41", yatsi: "19:55" },
+            { iso: "2027-03-08", date: "08.03.2027", day: "Pazartesi", hijri: "29 Ramazan 1448", imsak: "05:31", gunes: "06:50", ogle: "12:51", ikindi: "16:08", iftar: "18:42", yatsi: "19:56" }
+        ];
+
+        // 3. UYGULAMA DURUMU (STATE)
+        const LOCAL_AGENTS_KEY = "bcc_ramazan_agents_v2";
+        const LOCAL_LOGS_KEY = "bcc_ramazan_logs_v2";
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const isStrictAgentLink = urlParams.get("mode") === "temsilci";
+        let isPreviewingAgent = false;
+
+        let agents = loadLocalJSON(LOCAL_AGENTS_KEY, []);
+        let logs = loadLocalJSON(LOCAL_LOGS_KEY, {});
+        let selectedDayIndex = findInitialDayIndex();
+        let lastKnownDateISO = getTodayISO();
+        let db = null;
+        let isFirebaseOnline = false;
+
+        // 4. YARDIMCI FONKSİYONLAR
+        function loadLocalJSON(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function persistLocal() {
+            try {
+                localStorage.setItem(LOCAL_AGENTS_KEY, JSON.stringify(agents));
+                localStorage.setItem(LOCAL_LOGS_KEY, JSON.stringify(logs));
+            } catch (err) {
+                console.warn("localStorage kayıt hatası:", err);
+            }
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, "0");
+            const d = String(now.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        function findInitialDayIndex() {
+            const todayIso = getTodayISO();
+            const idx = IMSAKIYE_DATA.findIndex(item => item.iso === todayIso);
+            return idx !== -1 ? idx : 0;
+        }
+
+        // Firestore alan adlarında nokta/slash sorununu önleyen güvenli anahtar üretici
+        function getSafeAgentKey(name) {
+            return String(name)
+                .trim()
+                .toLocaleLowerCase("tr-TR")
+                .replace(/[^a-z0-9ğüşıöç]+/g, "_")
+                .replace(/^_+|_+$/g, "") || "temsilci";
+        }
+
+        function getLogEntry(dayDate, agentName) {
+            const dayDoc = logs[dayDate];
+            if (!dayDoc) return null;
+            const entries = dayDoc.entries || dayDoc;
+            const safeKey = getSafeAgentKey(agentName);
+            const entry = entries[safeKey] || entries[agentName];
+            if (!entry) return null;
+            if (typeof entry === "string") return { name: agentName, status: entry, time: "-" };
+            return {
+                name: entry.name || agentName,
+                status: entry.status,
+                time: entry.time || entry.updatedAt || "-"
+            };
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const styles = {
+                success: "bg-emerald-950/95 border-emerald-400/50 text-emerald-100",
+                error: "bg-rose-950/95 border-rose-400/50 text-rose-100",
+                info: "bg-[#0F1D40]/95 border-bccCyan/50 text-slate-100"
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2 animate-fade-in ${styles[type] || styles.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.25s ease";
+                setTimeout(() => toast.remove(), 250);
+            }, 3000);
+        }
+
+        function copyTextSafe(text) {
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            let copied = false;
+            try {
+                copied = document.execCommand("copy");
+            } catch {
+                copied = false;
+            }
+            textarea.remove();
+            return copied;
+        }
+
+        function setSyncBadge(state, text) {
+            const badge = document.getElementById("sync-status-badge");
+            const dot = document.getElementById("sync-dot");
+            const label = document.getElementById("sync-text");
+            if (!badge || !dot || !label) return;
+            label.textContent = text;
+            if (state === "online") {
+                badge.className = "px-3.5 py-1.5 rounded-full bg-emerald-950/85 border border-emerald-400/50 text-xs font-semibold text-emerald-300 flex items-center gap-2";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+            } else if (state === "error") {
+                badge.className = "px-3.5 py-1.5 rounded-full bg-rose-950/85 border border-rose-400/50 text-xs font-semibold text-rose-200 flex items-center gap-2";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
+            } else {
+                badge.className = "px-3.5 py-1.5 rounded-full bg-amber-950/85 border border-amber-400/50 text-xs font-semibold text-amber-200 flex items-center gap-2";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400";
+            }
+        }
+
+        // 5. FIREBASE FIRESTORE BAŞLATMA VE ANLIK DİNLEME
+        function initFirebase() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+
+                // Temsilci listesini anlık dinle (bcc_ramazan/agents)
+                onSnapshot(
+                    doc(db, "bcc_ramazan", "agents"),
+                    (snapshot) => {
+                        isFirebaseOnline = true;
+                        setSyncBadge("online", "Canlı Firebase Bağlı");
+                        if (snapshot.exists()) {
+                            const data = snapshot.data();
+                            if (Array.isArray(data.list)) {
+                                agents = data.list;
+                                persistLocal();
+                            }
+                        }
+                        renderAll();
+                    },
+                    (err) => {
+                        console.error("Firestore agents dinleme hatası:", err);
+                        isFirebaseOnline = false;
+                        setSyncBadge("error", "Bağlantı / İzin Hatası (Yerel Mod)");
+                    }
+                );
+
+                // Tüm günlük kayıtları anlık dinle (bcc_ramazan_logs koleksiyonu)
+                onSnapshot(
+                    collection(db, "bcc_ramazan_logs"),
+                    (querySnapshot) => {
+                        isFirebaseOnline = true;
+                        setSyncBadge("online", "Canlı Firebase Bağlı");
+                        const freshLogs = {};
+                        querySnapshot.forEach((docSnap) => {
+                            freshLogs[docSnap.id] = docSnap.data() || { entries: {} };
+                        });
+                        logs = freshLogs;
+                        persistLocal();
+                        renderAll();
+                    },
+                    (err) => {
+                        console.error("Firestore logs dinleme hatası:", err);
+                        isFirebaseOnline = false;
+                        setSyncBadge("error", "Bağlantı / İzin Hatası (Yerel Mod)");
+                    }
+                );
+            } catch (err) {
+                console.error("Firebase başlatma hatası:", err);
+                isFirebaseOnline = false;
+                setSyncBadge("error", "Çevrimdışı (Yerel Mod)");
+            }
+        }
+
+        async function saveAgentsToFirestore() {
+            persistLocal();
+            if (!db) return;
+            try {
+                await setDoc(doc(db, "bcc_ramazan", "agents"), { list: agents, updatedAt: Date.now() }, { merge: true });
+            } catch (err) {
+                console.error("Temsilci listesi Firestore kayıt hatası:", err);
+                showToast("Bulut kaydı başarısız, yerel kaydedildi.", "error");
+            }
+        }
+
+        async function saveVoteToFirestore(dayDate, agentName, status) {
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+            const safeKey = getSafeAgentKey(agentName);
+            const entryObj = { name: agentName, status, time: timeStr };
+
+            // Önce yerel durumu güncelle (anında tepki)
+            if (!logs[dayDate]) logs[dayDate] = { entries: {} };
+            if (!logs[dayDate].entries) logs[dayDate].entries = {};
+            logs[dayDate].entries[safeKey] = entryObj;
+            persistLocal();
+            renderAll();
+
+            // Firestore'a merge: true ile yaz (eşzamanlı oylar birbirini ezmez)
+            if (db) {
+                try {
+                    await setDoc(
+                        doc(db, "bcc_ramazan_logs", dayDate),
+                        { entries: { [safeKey]: entryObj } },
+                        { merge: true }
+                    );
+                } catch (err) {
+                    console.error("Oy Firestore kayıt hatası:", err);
+                    showToast("Bulut bağlantısında hata oluştu.", "error");
+                }
+            }
+        }
+
+        // 6. GÖRÜNÜM VE MOD YÖNETİMİ
+        function applyModeVisibility() {
+            const adminView = document.getElementById("admin-view");
+            const agentView = document.getElementById("agent-view");
+            const previewBar = document.getElementById("preview-return-bar");
+
+            if (isStrictAgentLink) {
+                adminView.classList.add("hidden");
+                agentView.classList.remove("hidden");
+                previewBar.classList.add("hidden");
+            } else if (isPreviewingAgent) {
+                adminView.classList.add("hidden");
+                agentView.classList.remove("hidden");
+                previewBar.classList.remove("hidden");
+            } else {
+                adminView.classList.remove("hidden");
+                agentView.classList.add("hidden");
+                previewBar.classList.add("hidden");
+            }
+        }
+
+        window.enterAgentPreview = function () {
+            if (isStrictAgentLink) return;
+            isPreviewingAgent = true;
+            applyModeVisibility();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        window.exitAgentPreview = function () {
+            isPreviewingAgent = false;
+            applyModeVisibility();
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        window.switchTab = function (tabName) {
+            const tabs = ["daily", "imsakiye", "agents"];
+            tabs.forEach(t => {
+                const section = document.getElementById(`tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    section.classList.remove("hidden");
+                    btn.className = "flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-bccCyan text-slate-950 shadow";
+                } else {
+                    section.classList.add("hidden");
+                    btn.className = "flex-1 min-w-[140px] py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-200 hover:bg-white/10";
+                }
+            });
+            lucide.createIcons();
+        };
+
+        // 7. GÜN SEÇİMİ VE OTOMATİK GECE YARISI GEÇİŞİ
+        function populateDaySelector() {
+            const select = document.getElementById("admin-day-select");
+            if (!select) return;
+            select.innerHTML = IMSAKIYE_DATA.map((d, i) => {
+                const tag = d.special ? ` (${d.special})` : "";
+                return `<option value="${i}">${d.date} ${d.day} • ${d.hijri}${tag}</option>`;
+            }).join("");
+            select.value = String(selectedDayIndex);
+        }
+
+        window.onDaySelectChange = function (val) {
+            selectedDayIndex = Number(val);
+            renderAll();
+        };
+
+        window.changeDay = function (delta) {
+            const next = selectedDayIndex + delta;
+            if (next >= 0 && next < IMSAKIYE_DATA.length) {
+                selectedDayIndex = next;
+                renderAll();
+            }
+        };
+
+        window.selectDayFromImsakiye = function (index) {
+            selectedDayIndex = index;
+            switchTab("daily");
+            renderAll();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        // 8. CANLI İFTAR SAYACI VE 00:00 KONTROLÜ
+        function updateCountdownAndRollover() {
+            const now = new Date();
+            const currentISO = getTodayISO();
+
+            // Saat 00:00 geçişi algılandıysa otomatik yeni güne geç
+            if (currentISO !== lastKnownDateISO) {
+                lastKnownDateISO = currentISO;
+                const newIdx = IMSAKIYE_DATA.findIndex(item => item.iso === currentISO);
+                if (newIdx !== -1) {
+                    selectedDayIndex = newIdx;
+                    renderAll();
+                    showToast(`Yeni güne geçildi: ${IMSAKIYE_DATA[newIdx].date}`, "info");
+                }
+            }
+
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+            const [ih, im] = currentDay.iftar.split(":").map(Number);
+            const [y, mo, da] = currentDay.iso.split("-").map(Number);
+            const target = new Date(y, mo - 1, da, ih, im, 0);
+
+            let diffSec = Math.floor((target.getTime() - now.getTime()) / 1000);
+            let labelText = "İftara Kalan Süre";
+            let clockText = "00:00:00";
+
+            if (diffSec > 0) {
+                const days = Math.floor(diffSec / 86400);
+                const hrs = Math.floor((diffSec % 86400) / 3600);
+                const mins = Math.floor((diffSec % 3600) / 60);
+                const secs = diffSec % 60;
+                const hStr = String(hrs).padStart(2, "0");
+                const mStr = String(mins).padStart(2, "0");
+                const sStr = String(secs).padStart(2, "0");
+                clockText = days > 0 ? `${days}g ${hStr}:${mStr}:${sStr}` : `${hStr}:${mStr}:${sStr}`;
+            } else {
+                labelText = "İftar Vakti Geçti";
+                clockText = "İftar Oldu ✨";
+            }
+
+            const adminClock = document.getElementById("admin-countdown-clock");
+            const adminLabel = document.getElementById("admin-countdown-label");
+            const agentClock = document.getElementById("agent-countdown-clock");
+            const agentLabel = document.getElementById("agent-countdown-label");
+
+            if (adminClock) adminClock.textContent = clockText;
+            if (adminLabel) adminLabel.textContent = labelText;
+            if (agentClock) agentClock.textContent = clockText;
+            if (agentLabel) agentLabel.textContent = labelText === "İftara Kalan Süre" ? "İftara Kalan" : "Durum";
+        }
+
+        // 9. EKRAN RENDER FONKSİYONLARI
+        function renderAll() {
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+
+            // Yönetici tarih & vakit bilgileri
+            const daySelect = document.getElementById("admin-day-select");
+            if (daySelect) daySelect.value = String(selectedDayIndex);
+
+            document.getElementById("admin-hijri-badge").textContent = currentDay.hijri;
+            document.getElementById("admin-imsak-time").textContent = currentDay.imsak;
+            document.getElementById("admin-iftar-time").textContent = currentDay.iftar;
+            document.getElementById("admin-yatsi-time").textContent = currentDay.yatsi;
+            document.getElementById("iftar-list-subtitle").textContent = `${currentDay.date} • İftar Saati: ${currentDay.iftar}`;
+
+            const adminSpecial = document.getElementById("admin-special-badge");
+            if (currentDay.special) {
+                adminSpecial.textContent = `✨ ${currentDay.special}`;
+                adminSpecial.classList.remove("hidden");
+            } else {
+                adminSpecial.classList.add("hidden");
+            }
+
+            // Temsilci ekranı tarih & vakit bilgileri
+            document.getElementById("agent-hijri-badge").textContent = currentDay.hijri;
+            document.getElementById("agent-date-title").textContent = `${currentDay.date} ${currentDay.day}`;
+            document.getElementById("agent-iftar-time").textContent = currentDay.iftar;
+
+            const agentSpecial = document.getElementById("agent-special-badge");
+            if (currentDay.special) {
+                agentSpecial.textContent = `✨ ${currentDay.special}`;
+                agentSpecial.classList.remove("hidden");
+            } else {
+                agentSpecial.classList.add("hidden");
+            }
+
+            // Günlük listeleri hesapla
+            const fasting = [];
+            const notFasting = [];
+            const pending = [];
+
+            agents.forEach(name => {
+                const entry = getLogEntry(currentDay.date, name);
+                if (entry && entry.status === "fasting") {
+                    fasting.push({ name, time: entry.time });
+                } else if (entry && entry.status === "not_fasting") {
+                    notFasting.push({ name, time: entry.time });
+                } else {
+                    pending.push(name);
+                }
+            });
+
+            // KPI sayıları
+            document.getElementById("kpi-total").textContent = agents.length;
+            document.getElementById("kpi-fasting").textContent = fasting.length;
+            document.getElementById("kpi-not-fasting").textContent = notFasting.length;
+            document.getElementById("kpi-pending").textContent = pending.length;
+
+            // Oruçlular Listesi
+            const fastingEl = document.getElementById("list-fasting");
+            fastingEl.innerHTML = fasting.length === 0
+                ? `<div class="text-xs text-slate-400 text-center py-8">Henüz oruçlu bildirimi yok.</div>`
+                : fasting.map((item, idx) => `
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-400/25">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-emerald-500/25 text-emerald-200 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                            <span class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-emerald-300 shrink-0">${escapeHtml(item.time)}</span>
+                    </div>
+                `).join("");
+
+            // Oruçlu Değil Listesi
+            const notFastingEl = document.getElementById("list-not-fasting");
+            notFastingEl.innerHTML = notFasting.length === 0
+                ? `<div class="text-xs text-slate-400 text-center py-8">Kayıt bulunmuyor.</div>`
+                : notFasting.map((item, idx) => `
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-400/25">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-rose-500/25 text-rose-200 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                            <span class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</span>
+                        </div>
+                        <span class="text-[11px] font-mono text-rose-300 shrink-0">${escapeHtml(item.time)}</span>
+                    </div>
+                `).join("");
+
+            // Bekleyenler Listesi
+            const pendingEl = document.getElementById("list-pending");
+            pendingEl.innerHTML = pending.length === 0
+                ? `<div class="text-xs text-emerald-300 text-center py-8 font-medium">Tüm temsilciler bildirim yaptı! 🎉</div>`
+                : pending.map((name, idx) => `
+                    <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-400/20">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                            <span class="text-sm font-medium text-slate-100 truncate">${escapeHtml(name)}</span>
+                        </div>
+                        <span class="text-[11px] text-amber-300 shrink-0">Bekliyor</span>
+                    </div>
+                `).join("");
+
+            // Dropdownları güncelle
+            populateAgentDropdowns();
+            renderImsakiyeTable();
+            renderAgentsList();
+            updateAgentStatusCard();
+            updateCountdownAndRollover();
+            lucide.createIcons();
+        }
+
+        function populateAgentDropdowns() {
+            const adminQuick = document.getElementById("admin-quick-agent");
+            if (adminQuick) {
+                const prevVal = adminQuick.value;
+                adminQuick.innerHTML = `<option value="">Temsilci seçiniz...</option>` +
+                    agents.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+                if (agents.includes(prevVal)) adminQuick.value = prevVal;
+            }
+            filterAgentDropdown();
+        }
+
+        window.filterAgentDropdown = function () {
+            const searchInput = document.getElementById("agent-search-box");
+            const select = document.getElementById("agent-name-select");
+            if (!select) return;
+            const prevVal = select.value;
+            const q = (searchInput ? searchInput.value : "").trim().toLocaleLowerCase("tr-TR");
+            const filtered = q
+                ? agents.filter(n => n.toLocaleLowerCase("tr-TR").includes(q))
+                : agents;
+
+            select.innerHTML = `<option value="">Temsilci seçiniz (${filtered.length})...</option>` +
+                filtered.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
+
+            if (filtered.includes(prevVal)) {
+                select.value = prevVal;
+            } else if (filtered.length === 1 && q.length > 0) {
+                select.value = filtered[0];
+            }
+            updateAgentStatusCard();
+        };
+
+        window.updateAgentStatusCard = function () {
+            const select = document.getElementById("agent-name-select");
+            const card = document.getElementById("agent-current-status");
+            if (!select || !card) return;
+
+            const name = select.value;
+            if (!name) {
+                card.classList.add("hidden");
+                return;
+            }
+
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+            const entry = getLogEntry(currentDay.date, name);
+            card.classList.remove("hidden");
+
+            if (entry && entry.status === "fasting") {
+                card.className = "rounded-2xl p-4 text-center border bg-emerald-500/15 border-emerald-400/40 text-emerald-200";
+                card.innerHTML = `<div class="text-sm font-extrabold">🌙 ${escapeHtml(name)}: Oruçluyum</div><div class="text-xs text-emerald-300/90 mt-1">Bugün için kaydınız alındı (${escapeHtml(entry.time)})</div>`;
+            } else if (entry && entry.status === "not_fasting") {
+                card.className = "rounded-2xl p-4 text-center border bg-rose-500/15 border-rose-400/40 text-rose-200";
+                card.innerHTML = `<div class="text-sm font-extrabold">☕ ${escapeHtml(name)}: Oruçlu Değilim</div><div class="text-xs text-rose-300/90 mt-1">Bugün için kaydınız alındı (${escapeHtml(entry.time)})</div>`;
+            } else {
+                card.className = "rounded-2xl p-4 text-center border bg-amber-500/10 border-amber-400/30 text-amber-200";
+                card.innerHTML = `<div class="text-sm font-bold">${escapeHtml(name)}</div><div class="text-xs text-amber-200/80 mt-0.5">Bugün için henüz seçim yapmadınız.</div>`;
+            }
+        };
+
+        function renderImsakiyeTable() {
+            const tbody = document.getElementById("imsakiye-table-body");
+            if (!tbody) return;
+            const todayISO = getTodayISO();
+
+            tbody.innerHTML = IMSAKIYE_DATA.map((d, idx) => {
+                const isSelected = idx === selectedDayIndex;
+                const isToday = d.iso === todayISO;
+                const rowClass = isSelected
+                    ? "bg-bccCyan/20 text-white font-semibold"
+                    : isToday
+                        ? "bg-bccYellow/15 text-white"
+                        : "hover:bg-white/5 text-slate-200";
+
+                const specialTag = d.special
+                    ? `<span class="ml-1.5 px-2 py-0.5 rounded-full bg-bccYellow/25 text-bccYellow text-[10px] font-bold">${d.special}</span>`
+                    : "";
+
+                return `
+                    <tr onclick="selectDayFromImsakiye(${idx})" class="cursor-pointer transition ${rowClass}">
+                        <td class="py-2.5 px-3 whitespace-nowrap">${d.date}${isToday ? ' <span class="text-[10px] px-1.5 py-0.5 rounded bg-bccCyan text-slate-950 font-bold ml-1">BUGÜN</span>' : ''}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${d.day}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${d.hijri}${specialTag}</td>
+                        <td class="py-2.5 px-3 font-mono text-sky-300 font-bold">${d.imsak}</td>
+                        <td class="py-2.5 px-3 font-mono">${d.gunes}</td>
+                        <td class="py-2.5 px-3 font-mono">${d.ogle}</td>
+                        <td class="py-2.5 px-3 font-mono">${d.ikindi}</td>
+                        <td class="py-2.5 px-3 font-mono text-emerald-300 font-extrabold">${d.iftar}</td>
+                        <td class="py-2.5 px-3 font-mono">${d.yatsi}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        window.renderAgentsList = function () {
+            const container = document.getElementById("agents-management-list");
+            const countBadge = document.getElementById("agent-count-badge");
+            const searchInput = document.getElementById("agent-search-input");
+            if (!container || !countBadge) return;
+
+            countBadge.textContent = agents.length;
+            const q = (searchInput ? searchInput.value : "").trim().toLocaleLowerCase("tr-TR");
+            const filtered = agents
+                .map((name, index) => ({ name, index }))
+                .filter(item => !q || item.name.toLocaleLowerCase("tr-TR").includes(q));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full text-center text-xs sm:text-sm text-slate-400 py-8">Kayıtlı temsilci bulunamadı. Yukarıdan ekleyebilirsiniz.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(item => `
+                <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 border border-white/10">
+                    <span class="text-sm font-semibold text-white truncate">${escapeHtml(item.name)}</span>
+                    <button onclick="removeAgent(${item.index})" title="Temsilciyi Sil" class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition shrink-0">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            `).join("");
+            lucide.createIcons();
+        };
+
+        // 10. KULLANICI AKSİYONLARI (OY VERME, TEMSİLCİ EKLEME/SİLME)
+        window.submitAgentVote = async function (status) {
+            const select = document.getElementById("agent-name-select");
+            const name = select ? select.value : "";
+            if (!name) {
+                showToast("Lütfen önce listeden isminizi seçin.", "error");
+                return;
+            }
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+            await saveVoteToFirestore(currentDay.date, name, status);
+            const label = status === "fasting" ? "Oruçluyum 🌙" : "Oruçlu Değilim ☕";
+            showToast(`${name}: "${label}" olarak kaydedildi.`, "success");
+        };
+
+        window.submitQuickVote = async function (status) {
+            const select = document.getElementById("admin-quick-agent");
+            const name = select ? select.value : "";
+            if (!name) {
+                showToast("Lütfen önce bir temsilci seçin.", "error");
+                return;
+            }
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+            await saveVoteToFirestore(currentDay.date, name, status);
+            const label = status === "fasting" ? "Oruçluyum 🌙" : "Oruçlu Değilim ☕";
+            showToast(`${name}: "${label}" olarak kaydedildi.`, "success");
+        };
+
+        window.addSingleAgent = async function () {
+            const input = document.getElementById("single-agent-input");
+            const name = input.value.trim();
+            if (!name) {
+                showToast("Lütfen bir temsilci adı yazın.", "error");
+                return;
+            }
+            if (agents.some(a => a.toLocaleLowerCase("tr-TR") === name.toLocaleLowerCase("tr-TR"))) {
+                showToast("Bu temsilci zaten listede var.", "error");
+                return;
+            }
+            agents.push(name);
+            agents.sort((a, b) => a.localeCompare(b, "tr"));
+            input.value = "";
+            renderAll();
+            await saveAgentsToFirestore();
+            showToast(`${name} temsilci listesine eklendi.`, "success");
+        };
+
+        window.addBulkAgents = async function () {
+            const textarea = document.getElementById("bulk-agents-input");
+            const lines = textarea.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            if (lines.length === 0) {
+                showToast("Lütfen en az bir isim yapıştırın.", "error");
+                return;
+            }
+            let addedCount = 0;
+            lines.forEach(name => {
+                if (!agents.some(a => a.toLocaleLowerCase("tr-TR") === name.toLocaleLowerCase("tr-TR"))) {
+                    agents.push(name);
+                    addedCount++;
+                }
+            });
+            if (addedCount > 0) {
+                agents.sort((a, b) => a.localeCompare(b, "tr"));
+                textarea.value = "";
+                renderAll();
+                await saveAgentsToFirestore();
+                showToast(`${addedCount} yeni temsilci eklendi.`, "success");
+            } else {
+                showToast("Girilen isimlerin tamamı zaten listede.", "info");
+            }
+        };
+
+        window.removeAgent = async function (index) {
+            const removed = agents[index];
+            if (!removed) return;
+            agents.splice(index, 1);
+            renderAll();
+            await saveAgentsToFirestore();
+            showToast(`${removed} listeden silindi.`, "info");
+        };
+
+        // 11. WHATSAPP KOPYALAMA, PAYLAŞIM MODALI VE EXCEL (.XLSX) İNDİRME
+        window.copyIftarList = function () {
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+            const fasting = agents.filter(name => {
+                const entry = getLogEntry(currentDay.date, name);
+                return entry && entry.status === "fasting";
+            });
+
+            if (fasting.length === 0) {
+                showToast("Bugün için henüz oruçlu bildirimi yok.", "info");
+                return;
+            }
+
+            const lines = [
+                `🌙 *BCC İftar Listesi*`,
+                `📅 Tarih: ${currentDay.date} ${currentDay.day} (${currentDay.hijri})`,
+                `⏰ İftar Saati (İskenderun): *${currentDay.iftar}*`,
+                `👥 Toplam Oruçlu: *${fasting.length} Kişi*`,
+                ``,
+                ...fasting.map((name, i) => `${i + 1}. ${name}`)
+            ];
+
+            if (copyTextSafe(lines.join("\n"))) {
+                showToast("İftar listesi WhatsApp formatında kopyalandı!", "success");
+            } else {
+                showToast("Kopyalama başarısız oldu.", "error");
+            }
+        };
+
+        function getAgentShareUrl() {
+            const url = new URL(window.location.href);
+            url.searchParams.set("mode", "temsilci");
+            return url.toString();
+        }
+
+        window.openShareModal = function () {
+            const modal = document.getElementById("share-modal");
+            const input = document.getElementById("share-link-input");
+            input.value = getAgentShareUrl();
+            modal.classList.remove("hidden");
+            lucide.createIcons();
+        };
+
+        window.closeShareModal = function () {
+            document.getElementById("share-modal").classList.add("hidden");
+        };
+
+        window.copyShareLink = function () {
+            const link = getAgentShareUrl();
+            if (copyTextSafe(link)) {
+                showToast("Temsilci linki kopyalandı!", "success");
+            } else {
+                showToast("Link kopyalanamadı.", "error");
+            }
+        };
+
+        window.shareViaWhatsApp = function () {
+            const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+            const link = getAgentShareUrl();
+            const msg = `Selam arkadaşlar 🌙\n\n*${currentDay.date} ${currentDay.day}* günü için oruç durumunuzu (Oruçluyum / Oruçlu Değilim) aşağıdaki BCC Ramazan Takip linkinden hızlıca işaretleyebilirsiniz.\n\n⏰ İftar Saati: ${currentDay.iftar}\n🔗 Link: ${link}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+        };
+
+        window.exportExcel = function () {
+            if (typeof XLSX === "undefined") {
+                showToast("Excel kütüphanesi yüklenemedi.", "error");
+                return;
+            }
+            try {
+                const currentDay = IMSAKIYE_DATA[selectedDayIndex];
+
+                // Sayfa 1: Seçili Günün Raporu
+                const sheet1Rows = agents.map((name, idx) => {
+                    const entry = getLogEntry(currentDay.date, name);
+                    let statusText = "Bildirim Yapmadı";
+                    if (entry && entry.status === "fasting") statusText = "Oruçluyum";
+                    else if (entry && entry.status === "not_fasting") statusText = "Oruçlu Değilim";
+
+                    return {
+                        "Sıra": idx + 1,
+                        "Temsilci Adı": name,
+                        "Durum": statusText,
+                        "İftar Saati": currentDay.iftar,
+                        "Bildirim Saati": entry ? entry.time : "-"
+                    };
+                });
+
+                // Sayfa 2: Tüm Ramazan Özeti
+                const sheet2Rows = IMSAKIYE_DATA.map(dayObj => {
+                    const fastingNames = [];
+                    let notFastingCount = 0;
+                    let pendingCount = 0;
+
+                    agents.forEach(name => {
+                        const entry = getLogEntry(dayObj.date, name);
+                        if (entry && entry.status === "fasting") fastingNames.push(name);
+                        else if (entry && entry.status === "not_fasting") notFastingCount++;
+                        else pendingCount++;
+                    });
+
+                    return {
+                        "Tarih": dayObj.date,
+                        "Gün": dayObj.day,
+                        "İftar Saati": dayObj.iftar,
+                        "Oruçlu Sayısı": fastingNames.length,
+                        "Oruçlu Değil": notFastingCount,
+                        "Bildirim Yapmayan": pendingCount,
+                        "Oruçlu Listesi": fastingNames.join(", ") || "-"
+                    };
+                });
+
+                const wb = XLSX.utils.book_new();
+                const ws1 = XLSX.utils.json_to_sheet(sheet1Rows.length ? sheet1Rows : [{ "Bilgi": "Kayıtlı temsilci yok" }]);
+                const ws2 = XLSX.utils.json_to_sheet(sheet2Rows);
+
+                ws1["!cols"] = [{ wch: 6 }, { wch: 26 }, { wch: 18 }, { wch: 12 }, { wch: 15 }];
+                ws2["!cols"] = [{ wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 50 }];
+
+                XLSX.utils.book_append_sheet(wb, ws1, `Gunluk_${currentDay.date}`);
+                XLSX.utils.book_append_sheet(wb, ws2, "Tum_Ramazan_Ozeti");
+
+                XLSX.writeFile(wb, `BCC_Ramazan_Takip_${currentDay.date}.xlsx`);
+                showToast("Excel (.xlsx) raporu indirildi!", "success");
+            } catch (err) {
+                console.error("Excel dışa aktarma hatası:", err);
+                showToast("Excel oluşturulurken hata oluştu.", "error");
+            }
+        };
+
+        // 12. BAŞLATMA
+        window.addEventListener("DOMContentLoaded", () => {
+            populateDaySelector();
+            applyModeVisibility();
+            renderAll();
+            initFirebase();
+            setInterval(updateCountdownAndRollover, 1000);
+        });
+    </script>
+</body>
+</html>
