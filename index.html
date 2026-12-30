@@ -1105,3 +1105,29 @@
                         else pendingCount++;
                     });
                     return { "Tarih": dayObj.date, "Gün": dayObj.day, "İftar Saati": dayObj.iftar, "Oruçlu Sayısı": fastingNames.length, "Oruçlu Değil": notFastingCount, "Bildirim Yapmayan": pendingCount, "Oruçlu Listesi": fastingNames.join(", ") || "-" };
+});
+                const wb = XLSX.utils.book_new();
+                const ws1 = XLSX.utils.json_to_sheet(sheet1Rows.length ? sheet1Rows : [{ "Bilgi": "Kayıtlı temsilci yok" }]);
+                const ws2 = XLSX.utils.json_to_sheet(sheet2Rows);
+                ws1["!cols"] = [{ wch: 6 }, { wch: 26 }, { wch: 18 }, { wch: 12 }, { wch: 15 }];
+                ws2["!cols"] = [{ wch: 13 }, { wch: 12 }, { wch: 12 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 50 }];
+                XLSX.utils.book_append_sheet(wb, ws1, `Gunluk_${currentDay.date}`);
+                XLSX.utils.book_append_sheet(wb, ws2, "Tum_Ramazan_Ozeti");
+                XLSX.writeFile(wb, `BCC_Ramazan_Takip_${currentDay.date}.xlsx`);
+                showToast("Excel (.xlsx) raporu indirildi!", "success");
+            } catch (err) {
+                console.error("Excel hatası:", err);
+                showToast("Excel oluşturulurken hata oluştu.", "error");
+            }
+        };
+
+        window.addEventListener("DOMContentLoaded", () => {
+            populateDaySelector();
+            applyModeVisibility();
+            renderAll();
+            initFirebase();
+            setInterval(updateCountdownAndRollover, 1000);
+        });
+    </script>
+</body>
+</html>
